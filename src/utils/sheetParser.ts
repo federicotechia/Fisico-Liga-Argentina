@@ -24,6 +24,16 @@ function distanceHeaderScore(header: string): number {
   return 2;
 }
 
+function playerLoadHeaderScore(header: string): number {
+  const normalized = normalizeHeader(header);
+  if (!/(playerload|totpl|totalpl|playerloadtotal)/.test(normalized)) return 0;
+  // Per-minute and relative load are intensity metrics, not session total PL.
+  if (/(permin|perminute|minute|relativ|rate)/.test(normalized)) return 0;
+  if (/(totalplayerload|playerloadtotal|totpl|totalpl)/.test(normalized)) return 3;
+  if (normalized === 'playerload' || normalized === 'pl') return 2;
+  return 1;
+}
+
 function parseNumericCell(value: string | undefined): number {
   if (!value) return NaN;
   let normalized = value
@@ -164,6 +174,7 @@ export function parseDelimitedText(
     if (hasName && (hasDist || hasPL || hasJumps)) {
       headerIndex = i;
       let bestDistanceScore = 0;
+      let bestPlayerLoadScore = 0;
       rawTokens.forEach((tok, idx) => {
         const norm = normalizeHeader(tok);
         if (norm.includes('atleta') || norm.includes('jugador') || norm === 'player' || norm.includes('playername') || norm === 'name' || norm.includes('athlete')) colIndex.name = idx;
@@ -172,7 +183,10 @@ export function parseDelimitedText(
           colIndex.dist = idx;
           distanceMultiplier = /(km|kilomet)/.test(norm) ? 1000 : 1;
         }
-        else if (norm.includes('totpl') || norm.includes('totalpl') || norm.includes('playerload') || norm === 'pl') colIndex.pl = idx;
+        else if (playerLoadHeaderScore(tok) > bestPlayerLoadScore) {
+          bestPlayerLoadScore = playerLoadHeaderScore(tok);
+          colIndex.pl = idx;
+        }
         else if (norm.includes('jump') || norm.includes('salto')) colIndex.jumps = idx;
         else if (norm.includes('bmp') || norm.includes('basketballload')) colIndex.bmp = idx;
         else if (norm.includes('min') || norm.includes('tiempo')) colIndex.min = idx;

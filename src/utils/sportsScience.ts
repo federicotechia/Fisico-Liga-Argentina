@@ -7,7 +7,7 @@ export function calculatePlayerMetrics(
   currentSessionId: string
 ): CalculatedPlayerMetrics {
   const duration = currentRecord.minutesPlayed > 0 ? currentRecord.minutesPlayed : 60;
-  const plPerMin = Number((currentRecord.totPL / duration).toFixed(2));
+  const plPerMin = currentRecord.plPerMin ?? Number((currentRecord.totPL / duration).toFixed(2));
   const distPerMin = Number((currentRecord.totDistM / duration).toFixed(1));
   const jumpsPerMin = Number((currentRecord.totJumps / duration).toFixed(2));
   const bmpRatio = Number(((currentRecord.bmpBasketballLoad / (currentRecord.totPL || 1)) * 100).toFixed(1));

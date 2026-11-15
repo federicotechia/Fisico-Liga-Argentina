@@ -19,6 +19,7 @@ export interface PlayerSessionRecord {
   totPL: number;          // Tot PL (Player Load)
   totJumps: number;       // Tot Jump #
   bmpBasketballLoad: number; // BMP Tot Basketball Load
+  plPerMin?: number;       // Catapult Player Load per minute, when present in source data
   // Derived or optional internal load
   rpe?: number;           // Borg RPE 1-10
   notes?: string;

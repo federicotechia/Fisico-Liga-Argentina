@@ -34,6 +34,17 @@ function playerLoadHeaderScore(header: string): number {
   return 1;
 }
 
+function perMinuteHeader(header: string): boolean {
+  return /(?:permin|perminute|playerloadmin$|plmin$)/.test(normalizeHeader(header));
+}
+
+function bmpHeaderScore(header: string): number {
+  const normalized = normalizeHeader(header);
+  if (!/(bmp|basketball)/.test(normalized) || perMinuteHeader(header)) return 0;
+  if (/(totalbasketball|bmptotal|totbmp|totalbmp)/.test(normalized)) return 3;
+  return 1;
+}
+
 function parseNumericCell(value: string | undefined): number {
   if (!value) return NaN;
   let normalized = value
@@ -156,6 +167,7 @@ export function parseDelimitedText(
     pl: -1,
     jumps: -1,
     bmp: -1,
+    plPerMin: -1,
     min: -1,
     rpe: -1,
   };
@@ -175,6 +187,7 @@ export function parseDelimitedText(
       headerIndex = i;
       let bestDistanceScore = 0;
       let bestPlayerLoadScore = 0;
+      let bestBmpScore = 0;
       rawTokens.forEach((tok, idx) => {
         const norm = normalizeHeader(tok);
         if (norm.includes('atleta') || norm.includes('jugador') || norm === 'player' || norm.includes('playername') || norm === 'name' || norm.includes('athlete')) colIndex.name = idx;
@@ -188,8 +201,12 @@ export function parseDelimitedText(
           colIndex.pl = idx;
         }
         else if (norm.includes('jump') || norm.includes('salto')) colIndex.jumps = idx;
-        else if (norm.includes('bmp') || norm.includes('basketballload')) colIndex.bmp = idx;
-        else if (norm.includes('min') || norm.includes('tiempo')) colIndex.min = idx;
+        else if (bmpHeaderScore(tok) > bestBmpScore) {
+          bestBmpScore = bmpHeaderScore(tok);
+          colIndex.bmp = idx;
+        }
+        else if (/(playerload|totpl|totalpl)/.test(norm) && perMinuteHeader(tok)) colIndex.plPerMin = idx;
+        else if ((norm.includes('min') || norm.includes('tiempo')) && !perMinuteHeader(tok)) colIndex.min = idx;
         else if (norm.includes('rpe') || norm.includes('esfuerzo')) colIndex.rpe = idx;
       });
       break;
@@ -206,6 +223,7 @@ export function parseDelimitedText(
       pl: 2,
       jumps: 3,
       bmp: 4,
+      plPerMin: -1,
       min: -1,
       rpe: -1,
     };
@@ -239,6 +257,7 @@ export function parseDelimitedText(
     const plVal = colIndex.pl >= 0 ? parseNumericCell(rawCols[colIndex.pl]) : NaN;
     const jumpsVal = colIndex.jumps >= 0 ? parseNumericCell(rawCols[colIndex.jumps]) : NaN;
     const bmpVal = colIndex.bmp >= 0 ? parseNumericCell(rawCols[colIndex.bmp]) : Math.round((Number.isNaN(plVal) ? 0 : plVal) * 0.88);
+    const plPerMinVal = colIndex.plPerMin >= 0 ? parseNumericCell(rawCols[colIndex.plPerMin]) : NaN;
     const minVal = colIndex.min >= 0 ? parseNumericCell(rawCols[colIndex.min]) : sessionMeta.durationMinutes;
     const rpeVal = colIndex.rpe >= 0 ? parseNumericCell(rawCols[colIndex.rpe]) : undefined;
 
@@ -254,6 +273,7 @@ export function parseDelimitedText(
       totPL: isNaN(plVal) ? 0 : plVal,
       totJumps: isNaN(jumpsVal) ? 0 : Math.round(jumpsVal),
       bmpBasketballLoad: isNaN(bmpVal) ? 0 : bmpVal,
+      plPerMin: Number.isNaN(plPerMinVal) ? undefined : plPerMinVal,
       rpe: rpeVal && !isNaN(rpeVal) ? rpeVal : undefined,
     });
   }

@@ -22,7 +22,12 @@ interface SharedAccessGateProps {
   }) => React.ReactNode;
 }
 
-const errorText = (error: unknown) => error instanceof Error ? error.message : 'No se pudo conectar con la base compartida.';
+const errorText = (error: unknown) => {
+  if (error instanceof TypeError && /fetch/i.test(error.message)) {
+    return 'No se pudo conectar con Supabase. Revisá tu conexión y la URL del proyecto configurada en la publicación.';
+  }
+  return error instanceof Error ? error.message : 'No se pudo conectar con la base compartida.';
+};
 
 const PageFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="min-h-screen bg-[#051124] p-4 text-slate-100 sm:p-8">
@@ -50,13 +55,27 @@ export const SharedAccessGate: React.FC<SharedAccessGateProps> = ({ children }) 
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
-    supabase.auth.getSession().then(({ data, error }) => {
+    const timeout = window.setTimeout(() => {
       if (!alive) return;
-      if (error) setAuthError(error.message);
-      authUserIdRef.current = data.session?.user.id ?? null;
-      setAuthSession(data.session);
+      setAuthError('La conexión con Supabase está tardando demasiado. Revisá tu conexión e intentá continuar con Google.');
       setAuthReady(true);
-    });
+    }, 12000);
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (!alive) return;
+        window.clearTimeout(timeout);
+        if (error) setAuthError(errorText(error));
+        else setAuthError(null);
+        authUserIdRef.current = data.session?.user.id ?? null;
+        setAuthSession(data.session);
+        setAuthReady(true);
+      })
+      .catch(error => {
+        if (!alive) return;
+        window.clearTimeout(timeout);
+        setAuthError(errorText(error));
+        setAuthReady(true);
+      });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUserId = session?.user.id ?? null;
       if (authUserIdRef.current !== nextUserId) {
@@ -157,12 +176,17 @@ export const SharedAccessGate: React.FC<SharedAccessGateProps> = ({ children }) 
     setIsSigningIn(true);
     setAuthError(null);
     setAuthNotice(null);
-    const response = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    });
-    setIsSigningIn(false);
-    if (response.error) setAuthError(response.error.message);
+    try {
+      const response = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+      if (response.error) setAuthError(errorText(response.error));
+    } catch (error) {
+      setAuthError(errorText(error));
+    } finally {
+      setIsSigningIn(false);
+    }
   };
 
   const handleSignOut = async () => { await supabase?.auth.signOut(); };

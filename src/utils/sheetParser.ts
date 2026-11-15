@@ -35,23 +35,30 @@ function parseNumericCell(value: string | undefined): number {
   const lastComma = normalized.lastIndexOf(',');
   const lastDot = normalized.lastIndexOf('.');
   if (lastComma >= 0 && lastDot >= 0) {
+    // When both marks are present, the last one is the decimal mark;
+    // the other mark separates thousands (e.g. 1,234.56 or 1.234,56).
     const decimalSeparator = lastComma > lastDot ? ',' : '.';
     const groupingSeparator = decimalSeparator === ',' ? '.' : ',';
     normalized = normalized.split(groupingSeparator).join('');
-    if (decimalSeparator === ',') normalized = normalized.replace(',', '.');
+    if (decimalSeparator === ',') {
+      const decimalIndex = normalized.lastIndexOf(',');
+      normalized = `${normalized.slice(0, decimalIndex).replace(/,/g, '')}.${normalized.slice(decimalIndex + 1)}`;
+    } else {
+      const decimalIndex = normalized.lastIndexOf('.');
+      normalized = `${normalized.slice(0, decimalIndex).replace(/\./g, '')}.${normalized.slice(decimalIndex + 1)}`;
+    }
   } else {
     const separator = lastComma >= 0 ? ',' : lastDot >= 0 ? '.' : '';
     if (separator) {
       const parts = normalized.split(separator);
-      const trailingDigits = parts[parts.length - 1].length;
-      if (parts.length > 2) {
-        normalized = trailingDigits === 3
-          ? parts.join('')
-          : `${parts.slice(0, -1).join('')}.${parts[parts.length - 1]}`;
-      } else if (trailingDigits === 3 && parts[0].length <= 3) {
+      const isRepeatedThousandsGrouping = parts.length > 2 && parts.slice(1).every(part => part.length === 3);
+      if (isRepeatedThousandsGrouping) {
         normalized = parts.join('');
       } else {
-        normalized = normalized.replace(separator, '.');
+        // Catapult exports decimal values with a dot. Do not reinterpret
+        // a single separator followed by three digits (e.g. 1.234) as thousands.
+        const decimalPart = parts.pop() || '';
+        normalized = `${parts.join('')}.${decimalPart}`;
       }
     }
   }
@@ -229,10 +236,10 @@ export function parseDelimitedText(
       playerName: rawName,
       position,
       minutesPlayed: isNaN(minVal) || minVal <= 0 ? sessionMeta.durationMinutes : minVal,
-      totDistM: isNaN(distVal) ? 0 : Math.round(distVal * distanceMultiplier),
-      totPL: isNaN(plVal) ? 0 : Math.round(plVal),
+      totDistM: isNaN(distVal) ? 0 : distVal * distanceMultiplier,
+      totPL: isNaN(plVal) ? 0 : plVal,
       totJumps: isNaN(jumpsVal) ? 0 : Math.round(jumpsVal),
-      bmpBasketballLoad: isNaN(bmpVal) ? 0 : Math.round(bmpVal),
+      bmpBasketballLoad: isNaN(bmpVal) ? 0 : bmpVal,
       rpe: rpeVal && !isNaN(rpeVal) ? rpeVal : undefined,
     });
   }

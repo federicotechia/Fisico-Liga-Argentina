@@ -45,6 +45,15 @@ function bmpHeaderScore(header: string): number {
   return 1;
 }
 
+function jumpHeaderScore(header: string): number {
+  const normalized = normalizeHeader(header);
+  if (!/(jump|salto)/.test(normalized) || perMinuteHeader(header)) return 0;
+  if (/(totaljump|jumpstotal|totjump|saltostotal|totalsalto)/.test(normalized)) return 3;
+  if (/^(jump|jumps|salto|saltos|jumpcount|numberofjumps)$/.test(normalized)) return 2;
+  if (/(height|altura|peak|impulse)/.test(normalized)) return 0;
+  return 1;
+}
+
 function parseNumericCell(value: string | undefined): number {
   if (!value) return NaN;
   let normalized = value
@@ -188,6 +197,7 @@ export function parseDelimitedText(
       let bestDistanceScore = 0;
       let bestPlayerLoadScore = 0;
       let bestBmpScore = 0;
+      let bestJumpScore = 0;
       rawTokens.forEach((tok, idx) => {
         const norm = normalizeHeader(tok);
         if (norm.includes('atleta') || norm.includes('jugador') || norm === 'player' || norm.includes('playername') || norm === 'name' || norm.includes('athlete')) colIndex.name = idx;
@@ -200,7 +210,10 @@ export function parseDelimitedText(
           bestPlayerLoadScore = playerLoadHeaderScore(tok);
           colIndex.pl = idx;
         }
-        else if (norm.includes('jump') || norm.includes('salto')) colIndex.jumps = idx;
+        else if (jumpHeaderScore(tok) > bestJumpScore) {
+          bestJumpScore = jumpHeaderScore(tok);
+          colIndex.jumps = idx;
+        }
         else if (bmpHeaderScore(tok) > bestBmpScore) {
           bestBmpScore = bmpHeaderScore(tok);
           colIndex.bmp = idx;

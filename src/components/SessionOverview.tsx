@@ -45,13 +45,18 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
     .join(' · ');
   const [positionFilter, setPositionFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [decimalPlaces, setDecimalPlaces] = useState(1);
   const [activeChartMetric, setActiveChartMetric] = useState<'totPL' | 'totDistM' | 'totJumps' | 'bmpBasketballLoad'>('totPL');
+  const formatMetric = (value: number) => value.toLocaleString('es-AR', {
+    minimumFractionDigits: decimalPlaces,
+    maximumFractionDigits: decimalPlaces,
+  });
 
   // Aggregated team numbers
   const totalDist = calculatedMetrics.reduce((sum, m) => sum + m.record.totDistM, 0);
-  const avgDist = Math.round(totalDist / (calculatedMetrics.length || 1));
+  const avgDist = totalDist / (calculatedMetrics.length || 1);
   const totalPL = calculatedMetrics.reduce((sum, m) => sum + m.record.totPL, 0);
-  const avgPL = Math.round(totalPL / (calculatedMetrics.length || 1));
+  const avgPL = totalPL / (calculatedMetrics.length || 1);
   const totalJumps = calculatedMetrics.reduce((sum, m) => sum + m.record.totJumps, 0);
   const avgJumps = Math.round(totalJumps / (calculatedMetrics.length || 1));
   const totalBMP = calculatedMetrics.reduce((sum, m) => sum + m.record.bmpBasketballLoad, 0);
@@ -175,11 +180,11 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white">{totalPL.toLocaleString()}</span>
+            <span className="text-3xl font-black text-white">{formatMetric(totalPL)}</span>
             <span className="text-xs font-bold text-sky-400">Tot PL</span>
           </div>
           <div className="mt-2 text-[11px] text-blue-200/80 flex items-center justify-between border-t border-blue-950 pt-2 font-medium">
-            <span>Media atleta: <strong className="text-white">{avgPL}</strong></span>
+            <span>Media atleta: <strong className="text-white">{formatMetric(avgPL)}</strong></span>
             <span className="text-sky-400 font-bold">Carga Triaxial</span>
           </div>
         </div>
@@ -193,12 +198,12 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white">{(totalDist / 1000).toFixed(2)}</span>
+            <span className="text-3xl font-black text-white">{formatMetric(totalDist / 1000)}</span>
             <span className="text-xs font-bold text-sky-400">km</span>
           </div>
           <div className="mt-2 text-[11px] text-blue-200/80 flex items-center justify-between border-t border-blue-950 pt-2 font-medium">
-            <span>Media atleta: <strong className="text-white">{avgDist} m</strong></span>
-            <span className="text-sky-400 font-bold">{totalDist.toLocaleString()} m</span>
+            <span>Media atleta: <strong className="text-white">{formatMetric(avgDist)} m</strong></span>
+            <span className="text-sky-400 font-bold">{formatMetric(totalDist)} m</span>
           </div>
         </div>
 
@@ -229,7 +234,7 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-white">{totalBMP.toLocaleString()}</span>
+            <span className="text-3xl font-black text-white">{formatMetric(totalBMP)}</span>
             <span className="text-xs font-bold text-indigo-300">BMP Tot</span>
           </div>
           <div className="mt-2 text-[11px] text-blue-200/80 flex items-center justify-between border-t border-blue-950 pt-2 font-medium">
@@ -395,6 +400,17 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 bg-[#040e21] border border-blue-900/80 rounded-xl px-3 py-1.5 text-xs text-blue-200">
+              <span>Decimales</span>
+              <select
+                aria-label="Cantidad de decimales"
+                value={decimalPlaces}
+                onChange={event => setDecimalPlaces(Number(event.target.value))}
+                className="bg-transparent font-bold text-white focus:outline-none"
+              >
+                {[0, 1, 2, 3].map(value => <option key={value} value={value} className="bg-[#071326]">{value}</option>)}
+              </select>
+            </label>
             {/* Search */}
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-blue-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -480,19 +496,19 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
 
                     {/* Tot Dist (m) */}
                     <td className="py-3 px-3 text-right font-semibold text-slate-100">
-                      {m.record.totDistM.toLocaleString()} m
+                      {formatMetric(m.record.totDistM)} m
                     </td>
 
                     {/* Tot PL */}
                     <td className="py-3 px-3 text-right font-black text-white">
                       <span className={isPLSpike ? 'text-amber-300' : 'text-sky-300'}>
-                        {m.record.totPL}
+                        {formatMetric(m.record.totPL)}
                       </span>
                     </td>
 
                     {/* PL / min */}
                     <td className="py-3 px-3 text-right text-blue-100">
-                      <span className="font-bold">{m.plPerMin}</span>
+                      <span className="font-bold">{formatMetric(m.plPerMin)}</span>
                       <span className="text-[10px] text-blue-300/60 ml-0.5">/min</span>
                     </td>
 
@@ -505,7 +521,7 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
 
                     {/* BMP Tot Basketball Load */}
                     <td className="py-3 px-3 text-right">
-                      <span className="font-bold text-indigo-300">{m.record.bmpBasketballLoad}</span>
+                      <span className="font-bold text-indigo-300">{formatMetric(m.record.bmpBasketballLoad)}</span>
                       <span className="text-[10px] text-blue-300/60 block">{m.bmpRatio}% PL</span>
                     </td>
 

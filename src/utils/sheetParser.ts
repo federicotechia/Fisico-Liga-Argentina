@@ -45,10 +45,17 @@ function bmpHeaderScore(header: string): number {
   return 1;
 }
 
+function bmpJumpingHeaderScore(header: string): number {
+  const normalized = normalizeHeader(header);
+  if (!/(bmp|basketball)/.test(normalized) || !/(jump|salto)/.test(normalized) || perMinuteHeader(header)) return 0;
+  if (/(jumpingload|jumpingtotal|bmpjump|bmpsalto)/.test(normalized)) return 4;
+  return 1;
+}
+
 function jumpHeaderScore(header: string): number {
   const normalized = normalizeHeader(header);
   if (!/(jump|salto)/.test(normalized) || perMinuteHeader(header)) return 0;
-  if (/(totaljump|jumpstotal|totjump|saltostotal|totalsalto)/.test(normalized)) return 3;
+  if (/(totaljump|totaljumps|jumpstotal|totjump|saltostotal|totalsalto|jumpingtotal|totaljumping)/.test(normalized)) return 4;
   if (/^(jump|jumps|salto|saltos|jumpcount|numberofjumps)$/.test(normalized)) return 2;
   if (/(height|altura|peak|impulse)/.test(normalized)) return 0;
   return 1;
@@ -176,6 +183,7 @@ export function parseDelimitedText(
     pl: -1,
     jumps: -1,
     bmp: -1,
+    bmpJumping: -1,
     plPerMin: -1,
     min: -1,
     rpe: -1,
@@ -197,6 +205,7 @@ export function parseDelimitedText(
       let bestDistanceScore = 0;
       let bestPlayerLoadScore = 0;
       let bestBmpScore = 0;
+      let bestBmpJumpingScore = 0;
       let bestJumpScore = 0;
       rawTokens.forEach((tok, idx) => {
         const norm = normalizeHeader(tok);
@@ -213,6 +222,10 @@ export function parseDelimitedText(
         else if (jumpHeaderScore(tok) > bestJumpScore) {
           bestJumpScore = jumpHeaderScore(tok);
           colIndex.jumps = idx;
+        }
+        else if (bmpJumpingHeaderScore(tok) > bestBmpJumpingScore) {
+          bestBmpJumpingScore = bmpJumpingHeaderScore(tok);
+          colIndex.bmpJumping = idx;
         }
         else if (bmpHeaderScore(tok) > bestBmpScore) {
           bestBmpScore = bmpHeaderScore(tok);
@@ -236,6 +249,7 @@ export function parseDelimitedText(
       pl: 2,
       jumps: 3,
       bmp: 4,
+      bmpJumping: -1,
       plPerMin: -1,
       min: -1,
       rpe: -1,
@@ -270,6 +284,7 @@ export function parseDelimitedText(
     const plVal = colIndex.pl >= 0 ? parseNumericCell(rawCols[colIndex.pl]) : NaN;
     const jumpsVal = colIndex.jumps >= 0 ? parseNumericCell(rawCols[colIndex.jumps]) : NaN;
     const bmpVal = colIndex.bmp >= 0 ? parseNumericCell(rawCols[colIndex.bmp]) : Math.round((Number.isNaN(plVal) ? 0 : plVal) * 0.88);
+    const bmpJumpingVal = colIndex.bmpJumping >= 0 ? parseNumericCell(rawCols[colIndex.bmpJumping]) : NaN;
     const plPerMinVal = colIndex.plPerMin >= 0 ? parseNumericCell(rawCols[colIndex.plPerMin]) : NaN;
     const minVal = colIndex.min >= 0 ? parseNumericCell(rawCols[colIndex.min]) : sessionMeta.durationMinutes;
     const rpeVal = colIndex.rpe >= 0 ? parseNumericCell(rawCols[colIndex.rpe]) : undefined;
@@ -286,6 +301,7 @@ export function parseDelimitedText(
       totPL: isNaN(plVal) ? 0 : plVal,
       totJumps: isNaN(jumpsVal) ? 0 : Math.round(jumpsVal),
       bmpBasketballLoad: isNaN(bmpVal) ? 0 : bmpVal,
+      bmpJumpingLoad: Number.isNaN(bmpJumpingVal) ? undefined : bmpJumpingVal,
       plPerMin: Number.isNaN(plPerMinVal) ? undefined : plPerMinVal,
       rpe: rpeVal && !isNaN(rpeVal) ? rpeVal : undefined,
     });

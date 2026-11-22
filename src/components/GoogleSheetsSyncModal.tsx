@@ -420,13 +420,13 @@ juan scachi\t1827\t251\t128\t235`
                 <p className="text-xs text-blue-200/70 max-w-md mx-auto mb-4">
                   Soporta reportes directos descargados de Catapult OpenField o exportaciones de Google Sheets de CAD Norte.
                 </p>
-                <label className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-700 hover:bg-blue-600 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-md">
+                <label className="relative inline-flex items-center gap-2 px-5 py-2.5 bg-blue-700 hover:bg-blue-600 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-md overflow-hidden">
                   <span>Seleccionar Archivo</span>
                   <input
                     type="file"
                     accept=".csv, .xlsx, .xls, .tsv, .txt"
                     onChange={handleFileUpload}
-                    className="hidden"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   />
                 </label>
               </div>

@@ -67,6 +67,30 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const currentSession = sessions.find(s => s.id === selectedSessionId) || sessions[0];
   const [copiedLink, setCopiedLink] = React.useState(false);
+  const [sessionSort, setSessionSort] = React.useState('uploaded-desc');
+
+  const sortedSessions = React.useMemo(() => {
+    const uploadedOrder = new Map(sessions.map((session, index) => [session.id, index]));
+    const compareText = (left: string, right: string) => left.localeCompare(right, 'es', { sensitivity: 'base', numeric: true });
+    const dateValue = (value: string) => {
+      const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      const localDate = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+      if (isoDate) return new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3])).getTime();
+      if (localDate) return new Date(Number(localDate[3]), Number(localDate[2]) - 1, Number(localDate[1])).getTime();
+      return new Date(value).getTime();
+    };
+    return [...sessions].sort((a, b) => {
+      switch (sessionSort) {
+        case 'name-asc': return compareText(a.title, b.title);
+        case 'name-desc': return compareText(b.title, a.title);
+        case 'uploaded-asc': return (uploadedOrder.get(a.id) ?? 0) - (uploadedOrder.get(b.id) ?? 0);
+        case 'uploaded-desc': return (uploadedOrder.get(b.id) ?? 0) - (uploadedOrder.get(a.id) ?? 0);
+        case 'date-asc': return dateValue(a.date) - dateValue(b.date) || compareText(a.title, b.title);
+        case 'date-desc': return dateValue(b.date) - dateValue(a.date) || compareText(b.title, a.title);
+        default: return 0;
+      }
+    });
+  }, [sessions, sessionSort]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -166,7 +190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 disabled={sessions.length === 0}
               >
                 {sessions.length === 0 && <option value="" className="bg-[#071326] text-white">Sin sesiones</option>}
-                {sessions.map((sess) => (
+                {sortedSessions.map((sess) => (
                   <option key={sess.id} value={sess.id} className="bg-[#071326] text-white">
                     {sess.title} ({sess.date}) - {Array.isArray(sess.type) ? sess.type.join(' + ') : sess.type}
                   </option>
@@ -180,6 +204,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Trash2 className="w-3.5 h-3.5" />
               </button>}
             </div>
+
+            <label className="flex items-center gap-2 rounded-xl border border-blue-800/60 bg-[#091b38] px-3 py-2 shadow-inner">
+              <span className="text-xs font-semibold text-blue-200">Ordenar:</span>
+              <select
+                value={sessionSort}
+                onChange={event => setSessionSort(event.target.value)}
+                aria-label="Ordenar sesiones cargadas"
+                className="max-w-[190px] bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
+              >
+                <option value="name-asc" className="bg-[#071326] text-white">Nombre A–Z</option>
+                <option value="name-desc" className="bg-[#071326] text-white">Nombre Z–A</option>
+                <option value="uploaded-asc" className="bg-[#071326] text-white">Subida: más antiguas</option>
+                <option value="uploaded-desc" className="bg-[#071326] text-white">Subida: más recientes</option>
+                <option value="date-asc" className="bg-[#071326] text-white">Fecha: ascendente</option>
+                <option value="date-desc" className="bg-[#071326] text-white">Fecha: descendente</option>
+              </select>
+            </label>
             
             <DateFilter range={dateRange} onChange={onDateRangeChange} scope={analysisScope} onScopeChange={onAnalysisScopeChange} />
           </div>
